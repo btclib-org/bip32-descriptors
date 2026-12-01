@@ -26,6 +26,7 @@ from bip32_descriptors.bip32 import (
 from bip32_descriptors.bip32.der_path import _HARDENING
 from tests import NOT_STRIPPED, says_length
 from tests.conftest import JsonGolden
+from tests.secret_free import assert_secret_free
 
 # the secp256k1 generator, compressed and uncompressed
 _G33 = bytes_from_point(secp256k1.G, compressed=True)
@@ -274,12 +275,21 @@ def test_assert_valid_hd_key_paths_reads_an_xpub_by_its_bytes() -> None:
 def test_assert_valid_hd_key_paths_refuses_a_key_of_another_type() -> None:
     """A key that is no bytes is refused for its type, not sized.
 
-    Issue btclib-org/bip32-descriptors#355.
+    The whole refusal is matched, and the key it was handed is passed to
+    `assert_secret_free`: section 7 of the standard counts a value refused
+    as a public type as possibly secret, so the refusal names the type and
+    none of the value. `match="public key"` passed a message quoting it.
+
+    Issues btclib-org/bip32-descriptors#355 and
+    btclib-org/bip32-descriptors#456.
     """
     key_origin = BIP32KeyOrigin("deadbeef", [0])
-    hd_key_paths = cast("dict[bytes, BIP32KeyOrigin]", {_G33.hex(): key_origin})
-    with pytest.raises(BTClibTypeError, match="public key"):
+    hex_key = _G33.hex()
+    hd_key_paths = cast("dict[bytes, BIP32KeyOrigin]", {hex_key: key_origin})
+    err_msg = "^invalid public key type: str$"
+    with pytest.raises(BTClibTypeError, match=err_msg) as e:
         assert_valid_hd_key_paths(hd_key_paths)
+    assert_secret_free(e.value, [hex_key])
 
 
 def test_assert_valid_hd_key_paths_checks_every_entry() -> None:
