@@ -161,7 +161,7 @@ _SEC65 = bytes.fromhex(
     "483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8"
 )
 # lengths a key says: below both SEC sizes, between them and above both
-_LENGTHS = [1, 34, 66]
+_LENGTHS = [1, 33, 34, 65, 66]
 _KEYS = pytest.mark.parametrize(
     "sec", [_SEC, _SEC65], ids=["compressed", "uncompressed"]
 )
